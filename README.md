@@ -1,49 +1,43 @@
-# Life Care Medical Laboratory — Patient Management System
+# Life Care Medical Laboratory
 
-A static, client-side Patient Management System: staff login, dashboard, patient
-registration, patient records with search/filter, test result entry, and a
-printable A4 laboratory report. Built with plain HTML, CSS, and JavaScript —
-no build step, no server required.
-
-## Why static instead of PHP/MySQL
-
-Vercel serves static sites and serverless functions; it does not run PHP or
-host a MySQL database. So this version stores data in the browser's
-`localStorage` instead of a real database, and "login" is checked entirely
-in `script.js`. That's enough for a demo, an internal prototype, or a
-single-computer front desk — **but it is not real security**: anyone who
-opens browser dev tools can read the staff list in `script.js`, and data
-saved in one browser/device won't appear on another.
-
-If you need multi-user access, real password hashing, and one shared
-database (which the original PHP/MySQL spec calls for), you'll want a real
-backend — see **"Upgrading to a real backend"** below.
+A staff-facing web app for registering patients, entering test results against
+normal ranges, and printing lab reports.
 
 ## Files
 
+- `index.html` — page shell, loads the stylesheet and script
+- `style.css` — all styling
+- `script.js` — app logic (routing, forms, results, printable report)
+
+No build step, no dependencies — plain HTML/CSS/JS.
+
+## Features
+
+- Staff login (admin and lab technician roles)
+- Patient registration with any number of tests at once
+- **Billing:** every test has a price; the New Patient form has a live bill
+  (line prices, discount in % or amount, tax/VAT, payment received, balance due)
+- **Invoice:** printable invoice with payment history; record part-payments later
+- **Price Calculator:** quote a walk-in patient, plus a keypad calculator
+- **Test Prices** (admin): edit each test's price, currency symbol and default tax
+- Dashboard with totals: patients, pending reports, collected today, outstanding dues
+- Results entry with normal ranges and High/Low flags, and a printable report
+
+## Run it locally
+
+Just open `index.html` in a browser, or serve the folder with any static
+server, e.g.:
+
 ```
-index.html   — all pages/views (login, dashboard, forms, tables, report)
-style.css    — full visual design
-script.js    — auth, CRUD, search/filter, test results, print report
-README.md    — this file
+npx serve .
 ```
-
-## Run locally
-
-No build tools needed. Either:
-- Open `index.html` directly in a browser, or
-- Serve it locally, e.g. `npx serve .` or `python3 -m http.server`, then visit the printed URL.
-
-**Login:** username `muku`, password `685374`. Change or add accounts in the
-`STAFF_ACCOUNTS` array near the top of `script.js`.
 
 ## Push to GitHub
 
-```bash
-cd life-care-lab
+```
 git init
 git add .
-git commit -m "Initial commit: Life Care patient management system"
+git commit -m "Life Care Medical Laboratory app"
 git branch -M main
 git remote add origin https://github.com/<your-username>/<your-repo>.git
 git push -u origin main
@@ -51,59 +45,56 @@ git push -u origin main
 
 ## Deploy on Vercel
 
-**Option A — Vercel dashboard**
-1. Go to https://vercel.com/new and import the GitHub repo you just pushed.
-2. Framework preset: choose **Other** (it's a static site — no build command needed).
-3. Leave the build command empty and the output directory as `./`.
-4. Click **Deploy**. Vercel will give you a live URL in under a minute.
+1. Go to vercel.com → **Add New Project** → import the GitHub repo.
+2. Framework preset: **Other** (it's a static site — no build command or
+   output directory needed).
+3. Click **Deploy**. Vercel will serve `index.html` at your project's URL.
 
-**Option B — Vercel CLI**
-```bash
-npm i -g vercel
-cd life-care-lab
-vercel        # follow prompts, choose "no framework" / static
-vercel --prod
-```
+Every push to `main` will auto-redeploy.
 
-Every future `git push` to `main` will auto-redeploy if you connected the
-GitHub repo in the dashboard.
+## First login
 
-## Price list and billing
+- Username: `admin`
+- Password: `admin123`
 
-- **Price List page** (sidebar): about 50 common tests with prices in NPR, grouped by category
-  (Hematology, Biochemistry, Thyroid, Serology, Urine & Stool, and more). Add, edit or delete
-  tests and prices there.
-- **Default prices are approximate** typical private-lab rates in Nepal, used as a starting
-  point, not an official rate card. Adjust them to match your own lab. The preset reference
-  ranges should also be checked against your own analyzers and kits.
-- **Add Patient** now has a searchable test picker. Tick the tests and the bill updates
-  live: subtotal, discount (Rs. or %), net total, amount paid, balance due and payment status
-  (Paid / Partial / Unpaid).
-- **Bill button** in Patient Records opens a printable invoice (A4, same print rules as the report).
-- **Test Results** auto-fills the parameter rows (name, unit, reference range) for the tests
-  the patient was billed for, so staff only type the result values.
-- A bill keeps the price it was created with. Changing the Price List later does not alter
-  existing bills.
-- Dashboard shows total billed, amount collected and outstanding due.
-- Lab name, address, phone and email printed on reports and bills are set in the `LAB`
-  constant at the top of `script.js`.
+Change this immediately from **Staff Management** (visible to admin accounts)
+and add accounts for your team.
 
-## Data reset
+## Important: how data is stored
 
-All patient data lives in the browser's `localStorage` under the keys
-`lifecare_patients` and `lifecare_seq`. To wipe all data, open the browser
-console on the deployed site and run:
-```js
-localStorage.clear();
-```
+This version stores staff accounts and patient records in the browser's
+`localStorage`. That means:
 
-## Upgrading to a real backend
+- Data persists across page reloads and browser restarts on the **same
+  device and browser**.
+- It is **not shared** between different computers or browsers — if your
+  reception desk and your lab bench are different machines, they won't see
+  each other's records.
+- Clearing browser data/cache will erase it. There's no encryption and no
+  audit trail.
 
-To match the original spec exactly (PHP + MySQL, real authentication,
-shared multi-user data), you'd deploy a backend separately (e.g. on a host
-that runs PHP, or rewrite the API in Node/Python as Vercel Serverless
-Functions) and point `script.js`'s save/load functions at that API instead
-of `localStorage`. Vercel does support Node.js serverless functions and a
-Postgres-compatible database (Vercel Postgres / Neon) if you want to stay
-within Vercel — that's a good next step if this needs to become a real,
-multi-user production system.
+This is fine for trying out the workflow or running it on a single shared
+computer, but it is **not a substitute for a real database** if multiple
+staff on different devices need to see the same patient list, or if you're
+handling real patient data at any scale. For that, you'd want to add a
+backend — for example:
+
+- **Supabase** or **Firebase** (hosted database + auth, easy to wire into
+  this same front end)
+- **Vercel Postgres** or **Neon** with a few serverless API routes
+
+If you'd like, this can be extended to use one of those instead of
+`localStorage` — just ask.
+
+## Setting your prices
+
+The prices that ship with the app are placeholders. Sign in as admin, open
+**Test Prices**, and enter your lab's real rates, currency symbol and default
+tax/VAT. Bills that already exist keep the prices they were created with.
+
+## Customizing test panels and reference ranges
+
+Test types and their parameters/normal ranges live in the `TEST_TEMPLATES`
+object near the top of `script.js`. Edit, add, or remove tests there. The
+included ranges are general adult reference ranges — verify them against
+your lab's own validated ranges before relying on them clinically.
