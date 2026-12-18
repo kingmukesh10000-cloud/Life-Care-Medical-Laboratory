@@ -54,8 +54,8 @@ Every push to `main` will auto-redeploy.
 
 ## First login
 
-- Username: `admin`
-- Password: `admin123`
+- Username: `muku`
+- Password: `685374`
 
 Change this immediately from **Staff Management** (visible to admin accounts)
 and add accounts for your team.

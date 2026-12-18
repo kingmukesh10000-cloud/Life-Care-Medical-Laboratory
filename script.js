@@ -356,9 +356,18 @@ const ICON = {
 /* ============================= Init ============================= */
 function boot(){
   let staff = DB.getStaff();
+  const DEFAULT_ADMIN = {username:'muku', password:'685374', name:'Lab Administrator', role:'admin'};
   if(!staff || !staff.length){
-    staff = [{username:'admin', password:'admin123', name:'Lab Administrator', role:'admin'}];
+    staff = [DEFAULT_ADMIN];
     DB.setStaff(staff);
+    localStorage.setItem('lc_default_admin_v2', '1');
+  } else if(!localStorage.getItem('lc_default_admin_v2')){
+    // one-time update for browsers that already had the old default account:
+    // make sure the new default login exists and drop the untouched old default
+    if(!staff.some(s => s.username.toLowerCase() === DEFAULT_ADMIN.username)) staff.push(DEFAULT_ADMIN);
+    staff = staff.filter(s => !(s.username === 'admin' && s.password === 'admin123'));
+    DB.setStaff(staff);
+    localStorage.setItem('lc_default_admin_v2', '1');
   }
   state.staff = staff;
   state.settings = Object.assign({currency:'Rs.', defaultTax:0}, DB.getSettings() || {});
@@ -853,12 +862,12 @@ function viewLogin(){
       <form id="login-form">
         <div class="field">
           <label for="login-username">Username</label>
-          <input id="login-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username (hint: admin)" value="${escapeHtml(state.loginUser)}" required>
+          <input id="login-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Username (hint: muku)" value="${escapeHtml(state.loginUser)}" required>
           <div class="field-hint">Use the username given by your lab administrator.</div>
         </div>
         <div class="field">
           <label for="login-password">Password</label>
-          <input id="login-password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password (hint: admin123)" required>
+          <input id="login-password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Password (hint: 685374)" required>
           <label class="show-pass"><input type="checkbox" onchange="document.getElementById('login-password').type = this.checked ? 'text' : 'password'"> Show password</label>
           <div class="field-hint">Passwords are case-sensitive.</div>
         </div>
@@ -866,8 +875,8 @@ function viewLogin(){
       </form>
       <div class="cred-hint">
         <div class="cred-title">Login hint</div>
-        <div class="cred-row"><span>Username</span><code>admin</code></div>
-        <div class="cred-row"><span>Password</span><code>admin123</code></div>
+        <div class="cred-row"><span>Username</span><code>muku</code></div>
+        <div class="cred-row"><span>Password</span><code>685374</code></div>
         <div class="cred-note">This is the default account. After signing in, open Staff Management to change the password and add your team.</div>
       </div>
       <div class="hint">
